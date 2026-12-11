@@ -20,8 +20,13 @@ export function computeMonthly(
 /** Recompute a stored plan template for a specific price (selected variant). */
 export function recomputePlan(plan: EmiPlan, principal: number): EmiPlan {
   const monthlyAmount = computeMonthly(principal, plan.tenureMonths, plan.interestRate);
-  const totalPayable = monthlyAmount * plan.tenureMonths;
-  const interestPaid = Math.max(0, totalPayable - principal);
+  const roundedPrincipal = Math.round(principal);
+  const noCost = plan.interestRate <= 0 || plan.tenureMonths <= 0;
+
+  // Match the backend: no-cost plans repay exactly the rounded principal. The
+  // final instalment absorbs any rounding difference from the displayed EMI.
+  const totalPayable = noCost ? roundedPrincipal : monthlyAmount * plan.tenureMonths;
+  const interestPaid = Math.max(0, totalPayable - roundedPrincipal);
   const effectiveCost = totalPayable - plan.cashbackAmount;
   return { ...plan, monthlyAmount, totalPayable, interestPaid, effectiveCost };
 }
